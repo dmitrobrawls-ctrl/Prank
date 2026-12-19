@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Уведомление о списании</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 22px;
+            padding: 26px 22px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 6px 12px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+        }
+        .tag.alert { background: rgba(248, 81, 73, 0.16); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.35); }
+        .tag.joke  { background: rgba(63, 185, 80, 0.16); color: #7ee787; border: 1px solid rgba(63, 185, 80, 0.35); }
+        .amount {
+            font-size: clamp(2.1rem, 9vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 8px;
+        }
+        .meta { color: #8b949e; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+        .box {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 22px;
+        }
+        .row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+        .row span:first-child { color: #8b949e; }
+        .row span:last-child { font-weight: 600; text-align: right; }
+        .btn {
+            width: 100%;
+            border: 0;
+            border-radius: 14px;
+            padding: 15px 18px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease, opacity 0.15s ease;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn.danger { background: #da3633; color: #fff; }
+        .btn.primary { background: #238636; color: #fff; }
+        .note { margin-top: 12px; font-size: 12px; color: #8b949e; text-align: center; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <!-- Экран 1: фейк-списание -->
+        <div id="scareView">
+            <div class="tag alert">● Списание подтверждено</div>
+            <div class="amount">- 5 000</div>
+            <p class="meta">Автоплатёж прошёл успешно. Отмена доступна только в течение <strong id="countdown">4</strong> сек.</p>
+            <div class="box">
+                <div class="row"><span>Получатель</span><span>ООО «Братский Налог»</span></div>
+                <div class="row"><span>Назначение</span><span>За просмотр мемов</span></div>
+                <div class="row"><span>Статус</span><span>Почти ушло</span></div>
+            </div>
+            <button class="btn danger" id="cancelBtn" type="button">Срочно отменить списание</button>
+            <p class="note">Никаких реальных данных и списаний нет — это шутка</p>
+        </div>
+
+        <!-- Экран 2: раскрытие шутки -->
+        <div id="jokeView" class="hidden">
+            <div class="tag joke">✓ Отбой, баланс цел</div>
+            <div class="amount">0 списано</div>
+            <p class="meta" id="jokeText">Выдыхай, кент. Счёт пуст на 5к только в твоём воображении — но моральный ущерб зафиксирован.</p>
+            <div class="box">
+                <div class="row"><span>Комиссия</span><span>1 шаурма при встрече</span></div>
+                <div class="row"><span>Рейтинг испуга</span><span id="rating">9.4 / 10</span></div>
+            </div>
+            <button class="btn primary" id="nextJokeBtn" type="button">Ещё одно оправдание</button>
+            <p class="note">Сделано на коленке специально для тебя</p>
+        </div>
+    </div>
+
+    <script>
+        const jokes = [
+            "Выдыхай, кент. Баланс на месте, а вот пульс, судя по всему, уже за 140.",
+            "Это был налог на воздух, который ты вдохнул, пока читал ссылку.",
+            "Банк проверил твою кредитную историю и решил, что проще просто посмеяться.",
+            "5 000 ушли в другое измерение. Вернутся, когда скинешь нормальный мем.",
+            "Официальный ответ поддержки: «Мы не списывали, мы просто хотели посмотреть на твоё лицо»."
+        ];
+        const ratings = ["8.9 / 10", "9.4 / 10", "10 / 10", "9.7 / 10", "9.2 / 10"];
+
+        const scareView = document.getElementById("scareView");
+        const jokeView = document.getElementById("jokeView");
+        const countdownEl = document.getElementById("countdown");
+        const jokeText = document.getElementById("jokeText");
+        const ratingEl = document.getElementById("rating");
+
+        let left = 4;
+        let revealed = false;
+
+        function revealJoke() {
+            if (revealed) return;
+            revealed = true;
+            clearInterval(timer);
+            scareView.classList.add("hidden");
+            jokeView.classList.remove("hidden");
+        }
+
+        const timer = setInterval(() => {
+            left -= 1;
+            countdownEl.textContent = Math.max(left, 0);
+            if (left <= 0) revealJoke();
+        }, 1000);
+
+        document.getElementById("cancelBtn").addEventListener("click", revealJoke);
+        document.getElementById("nextJokeBtn").addEventListener("click", () => {
+            const i = Math.floor(Math.random() * jokes.length);
+            jokeText.textContent = jokes[i];
+            ratingEl.textContent = ratings[i];
+        });
+    </script>
+</body>
+</html>
